@@ -29,7 +29,7 @@ Open `outputs/demo/comparison.png` to check the synthetic run. For a compatible 
 .venv\Scripts\python -m src.validation.check
 ```
 
-Inspect `outputs/verified/LED-strip-v3.psd`, `premium-preview.png`, the three background tests, `isolated.png`, `qa.png` and `masks.png` in the same output directory. Check the segmentation before accepting any result.
+Inspect `outputs/final/LED-strip-final.psd`, `premium-preview.png`, the three background tests, `isolated.png`, `qa.png` and `masks.png` in the same output directory. Check the segmentation before accepting any result.
 
 ## Controls
 
@@ -37,7 +37,7 @@ Edit [the preset](config/led_strip.yaml) and rerun all three commands. RGB value
 
 | Setting | Effect |
 | --- | --- |
-| emission, intensity, contrast | Warm core colour, relative energy and photographed seam detail |
+| emission, intensity | Smooth core colour and relative energy |
 | softness, inner_glow | Diffuser edge transition and local warmth |
 | tight_bloom, wide_bloom | Separate optical halos |
 | spill, spill_radius | Surface light strength and spread |

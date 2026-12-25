@@ -31,10 +31,11 @@ class PipelineTests(unittest.TestCase):
         mask=detect(frame)
         self.assertTrue((mask[107]>.95).all())
         self.assertFalse(mask[50].any())
-        cfg = dict(softness=1,intensity=1,emission=[255,240,220],contrast=.1,
+        cfg = dict(softness=1,intensity=1,emission=[255,240,220],
                    inner_glow=.2,tight_bloom=.1,wide_bloom=.1)
-        passes=list(lighting(mask,mask*0,cfg))
-        self.assertEqual(len(passes),5)
+        passes=list(lighting(mask,cfg))
+        self.assertEqual([p[0] for p in passes],
+                         ['Diffuser Emission','Inner Glow','Tight Bloom','Wide Bloom'])
         self.assertTrue(passes[0][1][107,0,0]>passes[0][1][107,0,2])
 
     def test_open_curve_rejects_jitter(self):

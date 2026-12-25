@@ -13,7 +13,7 @@ from src.validation.edges import audit
 from src.shadows.surface import surface
 from src.lighting.effects import blur, lighting
 
-OUT = Path('outputs/verified')
+OUT = Path('outputs/final')
 GROUPS = ['SOURCE','BACKGROUND','SHADOWS','PRODUCT','ILLUMINATION','OPTICAL EFFECTS','ENVIRONMENT','CONTROLS']
 
 
@@ -37,7 +37,6 @@ def run(source, config):
     product = np.maximum(top,fair((product>.5).astype('uint8')))
     side = product-top
     channel = np.abs(top-blur(top,1))
-    detail = ((.78-rgb[:,:,0])*6).clip(0,1)
     original = np.asarray(ImageCms.profileToProfile(Image.fromarray(encoded),profile,SRGB)).astype('float32')/255
     del rgb, encoded
     masks = dict(product=product,diffuser=top,housing=side,channel=channel,
@@ -97,8 +96,8 @@ def run(source, config):
     shade = tone[:,:,None]*np.array([1,.755,.607],np.float32)
     add(3,'Sidewall Correction',shade,product)
     add(3,'Edge Highlights',[255,183,111],side*blur(top,4)*.47,'SCREEN')
-    for i,layer in enumerate(lighting(top,detail,cfg)):
-        add(4 if i<3 else 5,*layer)
+    for i,layer in enumerate(lighting(top,cfg)):
+        add(4 if i<2 else 5,*layer)
     add(6,*next(shadows))
     save(OUT/'expected.png',canvas)
     save(OUT/'quick.png',cv.resize(canvas,(1100,round(h*1100/w)),interpolation=cv.INTER_AREA))

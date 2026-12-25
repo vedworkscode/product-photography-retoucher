@@ -38,7 +38,7 @@
     try {
         app.displayDialogs = DialogModes.NO;
         log("start "+app.version);
-        var source = File(j.source), psd = File(j.out+"LED-strip-v3.psd");
+        var source = File(j.source), psd = File(j.out+"LED-strip-final.psd");
         for (var i=0;i<app.documents.length;i++) {
             var path = "";
             try { path = app.documents[i].fullName.fsName; } catch(ignore) {}
@@ -92,6 +92,7 @@
             throw Error("Document mismatch");
         log("reopened "+d.width.as("px")+"x"+d.height.as("px")+" "+d.colorProfileName);
         for (i=0;i<8;i++) groups[i]=d.layerSets.getByName("0"+i+" \u2014 "+j.groups[i]);
+        if (groups[4].layers.length!=2 || groups[5].layers.length!=2) throw Error("Unexpected lighting stack");
         if (groups[0].visible || !groups[0].artLayers.getByName("Original Photograph")) throw Error("source");
         for (i=0;i<j.layers.length;i++) {
             row=j.layers[i];

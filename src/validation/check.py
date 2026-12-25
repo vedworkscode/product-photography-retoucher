@@ -4,7 +4,7 @@ import cv2 as cv
 import numpy as np
 from PIL import Image, ImageDraw
 
-root = Path('outputs/verified')
+root = Path('outputs/final')
 job = json.loads((root/'manifest.json').read_text())
 size = (job['width'],job['height'])
 

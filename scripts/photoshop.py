@@ -3,7 +3,7 @@ from pathlib import Path
 
 import win32com.client
 
-root = Path('outputs/verified').resolve()
+root = Path('outputs/final').resolve()
 if not json.loads((root/'edges.json').read_text())['passed']:
     raise ValueError('Resolve edge warnings before assembly')
 job = json.loads((root/'manifest.json').read_text())
