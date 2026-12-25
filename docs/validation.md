@@ -2,7 +2,7 @@
 
 Run the unit tests and the synthetic demonstration from the README. Unit tests cover RGB precision, ICC reading, a broken rail, empty-frame rejection and warm emission. The arc provides a public smoke test independent of client material.
 
-For a full run inspect outputs/photoshop.log from the last start marker. The script checks dimensions, eight group names, hidden source group and raster layer types. It toggles individual effect layers, exercises adjustment opacity, and exports variants from the reopened file. The final PASS refers to scripting checks only.
+For a full run inspect outputs/refined/photoshop.log from the last start marker. The script checks dimensions, eight group names, hidden source group and raster layer types. It toggles individual effect layers, exercises adjustment opacity, and exports variants from the reopened file. The final PASS refers to scripting checks only.
 
 The Python checker requires one connected product and diffuser with both exits present, transparent and opaque pixels in the isolated render and a pre-save versus reopened maximum difference of one code value or less. It reports the independent Python composite difference separately because colour transforms and blend spaces differ.
 

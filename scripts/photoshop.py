@@ -3,7 +3,7 @@ from pathlib import Path
 
 import win32com.client
 
-root = Path('outputs').resolve()
+root = Path('outputs/refined').resolve()
 job = json.loads((root/'manifest.json').read_text())
 job['out'] = root.as_posix() + '/'
 script = Path('src/photoshop/assemble.jsx').read_text(encoding='utf8')

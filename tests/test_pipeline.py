@@ -36,3 +36,14 @@ class PipelineTests(unittest.TestCase):
         passes=list(lighting(mask,mask*0,cfg))
         self.assertEqual(len(passes),5)
         self.assertTrue(passes[0][1][107,0,0]>passes[0][1][107,0,2])
+
+    def test_open_curve_rejects_jitter(self):
+        from src.segmentation.strip import fair
+        y,x = np.indices((480,1200))
+        center = 210+80*np.sin(x/190)
+        mask = (abs(y-center)<24+2*np.sin(x*.7)).astype('uint8')
+        fit = fair(mask)
+        widths = fit.sum(axis=0)
+        self.assertLess(np.std(widths[50:-50]),.5)
+        self.assertTrue(np.all(np.abs(widths[[0,-1]]-48)<5))
+        self.assertTrue(np.all((fit>.5).sum(axis=0)>40))

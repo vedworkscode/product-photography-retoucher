@@ -29,7 +29,7 @@ Open `outputs/demo/comparison.png` to check the synthetic run. For a compatible 
 .venv\Scripts\python -m src.validation.check
 ```
 
-Inspect `outputs/LED-strip.psd`, `premium-preview.png`, the three background tests, `isolated.png`, `qa.png` and `masks.png` in the output directory. Check the segmentation before accepting any result.
+Inspect `outputs/refined/LED-strip.psd`, `premium-preview.png`, the three background tests, `isolated.png`, `qa.png` and `masks.png` in the same refined directory. Check the segmentation before accepting any result.
 
 ## Controls
 

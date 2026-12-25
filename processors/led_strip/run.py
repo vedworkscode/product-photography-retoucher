@@ -8,16 +8,16 @@ import yaml
 from PIL import Image, ImageCms
 
 from src.core.io import read, save, SRGB
-from src.segmentation.strip import detect, footprint
+from src.segmentation.strip import detect, project, fair
 from src.shadows.surface import surface
 from src.lighting.effects import blur, lighting
 
-OUT = Path('outputs')
+OUT = Path('outputs/refined')
 GROUPS = ['SOURCE','BACKGROUND','SHADOWS','PRODUCT','ILLUMINATION','OPTICAL EFFECTS','ENVIRONMENT','CONTROLS']
 
 
 def run(source, config):
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(parents=True,exist_ok=True)
     cfg = yaml.safe_load(Path(config).read_text())
     rgb, profile = read(source)
     h,w = rgb.shape[:2]
@@ -25,11 +25,11 @@ def run(source, config):
     top = detect(encoded)
     if not all(top[:,i].max()>.9 for i in [0,-1]):
         raise ValueError('Check segmentation at frame exits')
-    base = footprint(top)
+    base = project(top)
     product = np.maximum(top,base)
     for t in np.linspace(.1,.9,9):
-        shift = np.float32([[1-.035*t,0,.014*w*t],[0,1+.015*t,.0125*w*t]])
-        product = np.maximum(product,cv.warpAffine(top,shift,(w,h),borderMode=cv.BORDER_REPLICATE))
+        product = np.maximum(product,project(top,t))
+    product = np.maximum(top,fair((product>.5).astype('uint8')))
     side = product-top
     channel = np.abs(top-blur(top,1))
     detail = ((.78-rgb[:,:,0])*6).clip(0,1)
@@ -70,15 +70,27 @@ def run(source, config):
     shadows = surface(base,product,cfg)
     add(2,*next(shadows))
     add(2,*next(shadows))
-    add(3,'Original Housing',original,product)
+    add(3,'Original Housing',original,cv.erode(product,np.ones((7,7),np.uint8)))
     shade = original[:,:,0:1]*np.array([.61,.46,.37],np.float32)
     # Suppress isolated dark fibres inside the wall, leaving the hidden original intact.
     repaired = cv.morphologyEx(shade,cv.MORPH_CLOSE,cv.getStructuringElement(cv.MORPH_ELLIPSE,(11,11)))
     interior = cv.erode(side,np.ones((15,15),np.uint8))
     shade += (repaired-shade)*interior[:,:,None]*.84
     del repaired
-    shade *= (.60+.40*blur(product,1.2))[:,:,None]
-    add(3,'Sidewall Correction',shade,(side*1.6).clip(0,1))
+    # Extend uncontaminated interior tone across reconstructed edges.
+    weight = cv.erode(side,np.ones((23,23),np.uint8))
+    tone = shade[:,:,0].copy()
+    source_tone = tone*weight
+    tone.fill(.30)
+    for radius in (28,10,3):
+        support = blur(weight,radius)
+        mean = blur(source_tone,radius)/np.maximum(support,.01)
+        mix = np.clip((support-.02)*8,0,1)
+        tone += mix*(mean-tone)
+    texture = blur(weight,2)
+    tone += texture*weight*(shade[:,:,0]-tone)*.65
+    shade = tone[:,:,None]*np.array([1,.755,.607],np.float32)
+    add(3,'Sidewall Correction',shade,product)
     add(3,'Edge Highlights',[255,183,111],side*blur(top,4)*.47,'SCREEN')
     for i,layer in enumerate(lighting(top,detail,cfg)):
         add(4 if i<3 else 5,*layer)
