@@ -47,3 +47,26 @@ class PipelineTests(unittest.TestCase):
         self.assertLess(np.std(widths[50:-50]),.5)
         self.assertTrue(np.all(np.abs(widths[[0,-1]]-48)<5))
         self.assertTrue(np.all((fit>.5).sum(axis=0)>40))
+
+    def test_edge_audit_rejects_displaced_sections(self):
+        from src.validation.edges import audit
+        frame = np.full((300,1600,3),[154,160,191],np.uint8)
+        frame[100:145]=200
+        frame[145:180]=110
+        mask = detect(frame)
+        self.assertTrue(audit(frame,mask)['passed'])
+        for x in (0,750,1500):
+            for edge in (100,139):
+                with self.subTest(x=x,edge=edge):
+                    damaged = mask.copy()
+                    damaged[edge:edge+6,x:x+100] = 0
+                    self.assertFalse(audit(frame,damaged)['passed'])
+
+    def test_recover_dim_margins_at_either_exit(self):
+        frame = np.full((300,1600,3),[154,160,191],np.uint8)
+        frame[150:195]=200
+        frame[189:195,:150]=171
+        frame[195:220]=110
+        for view in (frame,frame[:,::-1]):
+            widths = detect(view).sum(axis=0)
+            self.assertLess(abs(widths[0]-widths[-1]),2)

@@ -9,10 +9,11 @@ from PIL import Image, ImageCms
 
 from src.core.io import read, save, SRGB
 from src.segmentation.strip import detect, project, fair
+from src.validation.edges import audit
 from src.shadows.surface import surface
 from src.lighting.effects import blur, lighting
 
-OUT = Path('outputs/refined')
+OUT = Path('outputs/verified')
 GROUPS = ['SOURCE','BACKGROUND','SHADOWS','PRODUCT','ILLUMINATION','OPTICAL EFFECTS','ENVIRONMENT','CONTROLS']
 
 
@@ -25,6 +26,10 @@ def run(source, config):
     top = detect(encoded)
     if not all(top[:,i].max()>.9 for i in [0,-1]):
         raise ValueError('Check segmentation at frame exits')
+    report = audit(encoded,top)
+    (OUT/'edges.json').write_text(json.dumps(report,indent=2))
+    if not report['passed']:
+        raise ValueError('Uncertain diffuser edges. Review edges.json before rendering.')
     base = project(top)
     product = np.maximum(top,base)
     for t in np.linspace(.1,.9,9):

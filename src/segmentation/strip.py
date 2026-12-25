@@ -22,23 +22,40 @@ def detect(rgb):
     front = top[:, :w//3]
     front[:] = np.minimum(np.maximum.accumulate(front,axis=0),
                           np.maximum.accumulate(front[::-1],axis=0)[::-1])
-    fitted = fair(top)
-    # Recover the dim diffuser margins near the distant frame exit.
-    rear = fitted[:int(.2*w),int(.68*w):]
-    if rear.size and (rear.max(axis=0)>.9).all():
-        rows = np.arange(len(rear))[:,None]
-        mid = (rear*rows).sum(axis=0)/rear.sum(axis=0)
-        u = np.linspace(0,1,rear.shape[1])
-        amount = np.minimum(1,u*1.6)
-        amount = amount*amount*(3-2*amount)
-        radius = .00335*w
-        rail = np.clip(.5+(radius-np.abs(rows-mid))/(.00074*w),0,1)
-        rear += amount*(rail-rear)
-    return fitted
+    return fair(top,rgb)
 
 
-def fair(mask):
-    """Fit the two open rails in arc length, keeping frame crossings uncapped."""
+def evidence(path, mask, rgb):
+    """Search across both sides of each rail, including the frame ends."""
+    w = mask.shape[1]
+    radius = max(4,round(.005*w))
+    tangent = np.gradient(path,axis=0)
+    normal = tangent[:,::-1]*[-1,1]
+    normal /= np.maximum(np.linalg.norm(normal,axis=1,keepdims=True),1e-6)
+    def sample(data, distances):
+        coords = path[:,None,:]+normal[:,None,:]*distances[None,:,None]
+        return cv.remap(data,coords.astype('float32'),None,cv.INTER_LINEAR,
+                        borderMode=cv.BORDER_REPLICATE).astype('float32')
+    inside = sample(mask,np.array([-3,3]))
+    if inside[:,1].sum()>inside[:,0].sum():
+        normal *= -1
+    d = np.arange(-radius,radius+1)
+    pixels = sample(rgb,d)
+    red,_,blue = cv.split(pixels)
+    # Bright wall transition or a shift from neutral diffuser to cool backdrop.
+    step = max(1,round(.0008*w))
+    drop = red[:,:-2*step]-red[:,2*step:]
+    chroma = blue-red
+    rise = chroma[:,2*step:]-chroma[:,:-2*step]
+    score = np.maximum(drop,2.5*rise)
+    score = cv.GaussianBlur(score,(0,0),max(.6,step*.5),sigmaY=4)
+    offsets = d[step:-step]
+    peak = (score-.28*np.abs(offsets)).argmax(axis=1)
+    strength = score[np.arange(len(path)),peak]
+    return normal,offsets[peak],strength
+
+
+def rails_for(mask):
     h,w = mask.shape
     contour = max(cv.findContours(mask,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_NONE)[0],
                   key=cv.contourArea)[:,0]
@@ -71,6 +88,30 @@ def fair(mask):
         fit = 2*smooth(sigma)-smooth(sigma*2**.5)
         fit[0,0],fit[-1,0] = -2,w+1
         rails.append(fit)
+    return rails
+
+
+def fair(mask,rgb=None):
+    h,w = mask.shape
+    rails = rails_for(mask)
+    if rgb is not None:
+        for path in rails:
+            normal,delta,strength = evidence(path,mask,rgb)
+            confidence = np.clip((strength-9)/10,0,1)
+            correction = cv.GaussianBlur((delta*confidence)[:,None],(1,0),24,
+                                         borderType=cv.BORDER_REFLECT)
+            path += normal*correction
+            # Fit each exit from the corrected interior so a bad endpoint
+            # cannot anchor a false taper. Only extrapolate near-horizontal runs.
+            for end in (path,path[::-1]):
+                span = min(140,len(end)//6)
+                x,y = end[:span].T
+                if span>=20 and np.all(np.abs(np.diff(y))<4*w/2500) and abs(x[-1]-x[0])>.035*w:
+                    u = np.linspace(0,1,span)
+                    fit = np.polyval(np.polyfit(x[span//4:],y[span//4:],2),x)
+                    blend = (1-u)**2*(1+2*u)
+                    y += blend*np.clip(fit-y,-.002*w,.002*w)
+            path[0,0],path[-1,0] = -2,w+1
     # Subpixel coverage with 4x supersampling, then a small optical edge spread.
     poly = np.vstack([rails[0],rails[1][::-1]])
     hi = np.zeros((4*h,4*w),np.uint8)

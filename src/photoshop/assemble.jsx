@@ -38,7 +38,7 @@
     try {
         app.displayDialogs = DialogModes.NO;
         log("start "+app.version);
-        var source = File(j.source), psd = File(j.out+"LED-strip.psd");
+        var source = File(j.source), psd = File(j.out+"LED-strip-v3.psd");
         for (var i=0;i<app.documents.length;i++) {
             var path = "";
             try { path = app.documents[i].fullName.fsName; } catch(ignore) {}
