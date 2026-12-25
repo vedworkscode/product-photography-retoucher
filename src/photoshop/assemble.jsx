@@ -5,7 +5,7 @@
         var f = File(j.out+"photoshop.log");
         f.open("a"); f.writeln(text); f.close();
     }
-    function adjustment(name, type) {
+    function adjustment(name, type, target) {
         var desc = new ActionDescriptor(), ref = new ActionReference();
         ref.putClass(s("adjustmentLayer"));
         desc.putReference(c("null"),ref);
@@ -15,7 +15,7 @@
         desc.putObject(c("Usng"),s("adjustmentLayer"),opts);
         executeAction(c("Mk  "),desc,DialogModes.NO);
         d.activeLayer.name = name;
-        d.activeLayer.move(groups[7],ElementPlacement.INSIDE);
+        d.activeLayer.move(groups[target],ElementPlacement.INSIDE);
     }
     function exportPNG(name,transparent) {
         var copy = d.duplicate();
@@ -80,18 +80,19 @@
                 executeAction(c("Mk  "),desc,DialogModes.NO);
             }
         }
-        adjustment("Master intensity","levels");
-        adjustment("Master colour","hueSaturation");
+        adjustment("Master intensity","levels",7);
+        adjustment("Master colour","hueSaturation",7);
+        if (groups.length>8) adjustment("Output contrast","curves",8);
         exportPNG("before",false);
         var opts = new PhotoshopSaveOptions();
         opts.layers=true; opts.embedColorProfile=true;
         d.saveAs(psd,opts,true);
         d.close(SaveOptions.DONOTSAVECHANGES);
         d = app.open(psd);
-        if (d.width.as("px")!=j.width || d.height.as("px")!=j.height || d.layerSets.length!=8)
+        if (d.width.as("px")!=j.width || d.height.as("px")!=j.height || d.layerSets.length!=j.groups.length)
             throw Error("Document mismatch");
         log("reopened "+d.width.as("px")+"x"+d.height.as("px")+" "+d.colorProfileName);
-        for (i=0;i<8;i++) groups[i]=d.layerSets.getByName("0"+i+" \u2014 "+j.groups[i]);
+        for (i=0;i<j.groups.length;i++) groups[i]=d.layerSets.getByName("0"+i+" \u2014 "+j.groups[i]);
         if (groups[4].layers.length!=2 || groups[5].layers.length!=2) throw Error("Unexpected lighting stack");
         if (groups[0].visible || !groups[0].artLayers.getByName("Original Photograph")) throw Error("source");
         for (i=0;i<j.layers.length;i++) {

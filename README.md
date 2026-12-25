@@ -2,6 +2,25 @@
 
 A Windows pilot for lighting a photographed flexible LED strip. Python separates the diffuser from the visible housing, builds warm emission and surface lighting, and hands independent passes to Photoshop. Photoshop saves an editable PSD with a hidden source, then reopens it to export proofs.
 
+## LED Studio desktop prototype
+
+After installation, launch **LED Studio.cmd** from the repository root with the Python virtual environment in `.venv`. The Windows Python installation needs Tcl/Tk. Choose **New TIFF** for a proposed trace or **Open project** to resume a local `project.json`.
+
+1. Check the two outlines against the emitting surface. **Propose** replaces the current paths. If the trace fragments, use **Clear paths**, then **Draw** along the diffuser center. Finish within ten screen pixels of the start to close a loop with at least five sampled controls.
+2. Drag controls in **Edit**. Adjust relative width, aspect and housing height without physical measurements. **Refinement** smooths short undulations. It cannot infer a new layout.
+3. Paths render back to front. **On top** raises a path. For self-crossings, select a control away from the crossing and use **Split depth at point**. Later spans cover earlier spans. Toggle **Proof** for a simplified view, then save.
+4. **Export PSD** runs the full renderer, Photoshop assembly and verification in a new timestamped subdirectory. Check the reopened previews and inspect crossings at full size. An empty path list uses the legacy automatic processor.
+
+To reproduce a saved job from PowerShell, first copy its project JSON to a fresh output folder. Run these commands from the repository root with the virtual environment active.
+
+```powershell
+python -m scripts.studio_render outputs/replay
+python scripts/photoshop.py outputs/replay
+python -m src.validation.check outputs/replay
+```
+
+Guided projects use a width-normalized cubic spline, variable offsets and a projected housing wall. Drawing the full span before occlusion keeps the strip continuous behind a crossing. The housing is reconstructed and can omit real features. Verify fittings, depth order and spacing manually. The bright neutral surface detector can fragment stacked coils. Project files contain private source locations and belong under ignored outputs.
+
 ## Synthetic example
 
 The upper panel is a generated calibration arc. The lower panel shows the Python composite. Both are generated locally by `scripts/demo.py`. Client photography and production files stay outside Git.

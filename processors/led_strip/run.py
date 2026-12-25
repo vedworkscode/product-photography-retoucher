@@ -16,14 +16,19 @@ OUT = Path('outputs/final')
 GROUPS = ['SOURCE','BACKGROUND','SHADOWS','PRODUCT','ILLUMINATION','OPTICAL EFFECTS','ENVIRONMENT','CONTROLS']
 
 
-def run(source, config, OUT=OUT):
+def run(source, config, OUT=OUT, project=None):
     OUT.mkdir(parents=True,exist_ok=True)
     cfg = yaml.safe_load(Path(config).read_text())
     rgb, profile = read(source)
     h,w = rgb.shape[:2]
     encoded = (rgb*255+.5).astype('uint8')
     shadow = np.zeros((h,w),np.float32)
-    top, product, base, report = geometry(encoded,shadow)
+    guided = project and project.get('paths')
+    if guided:
+        from processors.led_strip.ribbons import render
+        top, product, base, shadow, tone_map, report = render(project,(h,w))
+    else:
+        top, product, base, report = geometry(encoded,shadow)
     print(report)
     (OUT/'edges.json').write_text(json.dumps(report,indent=2))
     if not report['passed']:
@@ -86,17 +91,25 @@ def run(source, config, OUT=OUT):
         tone += mix*(mean-tone)
     texture = blur(weight,2)
     tone += texture*weight*(shade[:,:,0]-tone)*.65
+    if guided:
+        tone = tone_map
     shade = tone[:,:,None]*np.array([1,.755,.607],np.float32)
     add(3,'Sidewall Correction',shade,product)
+    if guided and project.get('terminal'):
+        cap = np.zeros((h,w),'uint8')
+        cv.fillPoly(cap,[np.rint(np.array(project['terminal'])*w/640).astype('int32')],255)
+        cover = blur(cap.astype('float32')/255,.55)
+        add(3,'Terminal',original,cover)
+        top = top*(1-cover)
     add(3,'Edge Highlights',[255,183,111],side*blur(top,4)*.47,'SCREEN')
     for i,layer in enumerate(lighting(top,cfg)):
         add(4 if i<2 else 5,*layer)
-    if report.get('underpasses'):
+    if report.get('underpasses') or guided:
         add(6,'Overlap Contact',[46,24,12],shadow*.64,'MULTIPLY')
     add(6,*next(shadows))
     save(OUT/'expected.png',canvas)
     save(OUT/'quick.png',cv.resize(canvas,(1100,round(h*1100/w)),interpolation=cv.INTER_AREA))
-    (OUT/'manifest.json').write_text(json.dumps(dict(source=str(source.resolve()),groups=GROUPS,
+    (OUT/'manifest.json').write_text(json.dumps(dict(source=str(source.resolve()),groups=(['ORIGINAL','BACKGROUND','SHADOWS','PRODUCT','DIFFUSER','OPTICAL EFFECTS','ENVIRONMENT','COLOUR CORRECTION','FINAL ADJUSTMENTS'] if project else GROUPS),
         layers=layers,width=w,height=h,settings=cfg)))
 
 
