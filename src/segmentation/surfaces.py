@@ -145,7 +145,7 @@ def crossings(top,s,points):
     return top
 
 
-def surfaces(rgb,points):
+def surfaces(rgb,points,contacts,shadow):
     h,w = rgb.shape[:2]
     s = max(h,w)/1000
     r,_,b = cv.split(cv.GaussianBlur(rgb,(0,0),s*.3))
@@ -182,7 +182,12 @@ def surfaces(rgb,points):
     body |= cv.erode(support,kernel(1*s))
     body = cv.morphologyEx(body,cv.MORPH_OPEN,kernel(2*s))
     body = cv.morphologyEx(body,cv.MORPH_CLOSE,kernel(3*s))
-    return crossings(polish(face,s*1.7,ends),s,points),polish(body|face,s*1.7)
+    from src.segmentation.occlusion import resolve
+    top = polish(face,s*1.7,ends)
+    housing = polish(body|face,s*1.7)
+    adjusted, tips = resolve(top,housing,s,rgb,shadow)
+    contacts.extend(tips)
+    return crossings(adjusted,s,points),housing
 
 def simple(mask):
     """Only a single unbranched left-to-right path can use the open rail fitter."""
@@ -192,14 +197,17 @@ def simple(mask):
             and all(np.count_nonzero(np.diff(binary[:,i]))==2 for i in [0,-1]))
 
 
-def geometry(rgb):
+def geometry(rgb,shadow=None):
     from src.segmentation.strip import detect, project, fair
     from src.validation.edges import audit
     points = []
-    top,product = surfaces(rgb,points)
+    if shadow is None:
+        shadow = np.zeros(rgb.shape[:2],np.float32)
+    contacts = []
+    top,product = surfaces(rgb,points,contacts,shadow)
     if not top.any():
         raise ValueError("No visible luminous face candidates")
-    if not points and simple(top):
+    if not contacts and not points and simple(top):
         try:
             fitted = detect(rgb)
             report = audit(rgb,fitted)
@@ -218,7 +226,7 @@ def geometry(rgb):
     product = np.maximum(top,product)
     base = cv.warpAffine(top,np.float32([[.981,0,.0095*rgb.shape[1]],
                          [0,1,.018*max(top.shape)]]),top.shape[::-1],borderMode=cv.BORDER_REPLICATE)
-    return top,product,base,dict(inspect_regions(rgb,top,product),junctions=points)
+    return top,product,base,dict(inspect_regions(rgb,top,product),junctions=points,underpasses=contacts)
 
 
 def inspect_regions(rgb,top,product):

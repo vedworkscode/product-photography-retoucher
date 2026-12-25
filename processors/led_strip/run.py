@@ -22,7 +22,8 @@ def run(source, config, OUT=OUT):
     rgb, profile = read(source)
     h,w = rgb.shape[:2]
     encoded = (rgb*255+.5).astype('uint8')
-    top, product, base, report = geometry(encoded)
+    shadow = np.zeros((h,w),np.float32)
+    top, product, base, report = geometry(encoded,shadow)
     print(report)
     (OUT/'edges.json').write_text(json.dumps(report,indent=2))
     if not report['passed']:
@@ -90,6 +91,8 @@ def run(source, config, OUT=OUT):
     add(3,'Edge Highlights',[255,183,111],side*blur(top,4)*.47,'SCREEN')
     for i,layer in enumerate(lighting(top,cfg)):
         add(4 if i<2 else 5,*layer)
+    if report.get('underpasses'):
+        add(6,'Overlap Contact',[46,24,12],shadow*.64,'MULTIPLY')
     add(6,*next(shadows))
     save(OUT/'expected.png',canvas)
     save(OUT/'quick.png',cv.resize(canvas,(1100,round(h*1100/w)),interpolation=cv.INTER_AREA))

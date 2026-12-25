@@ -8,6 +8,12 @@ Every photograph first goes through a visible-surface pass. The processor select
 
 Brightness and colour separate neutral bright faces from the cool matte. Area filtering suppresses unrelated small objects. Morphological cleanup closes narrow seams. The region method retains internal contours and disconnected bands. Skeleton endpoints supply local direction and width for short extensions into shadow, limited by the housing mask and projected coverage. A sweep below the face estimates wall thickness and the contact footprint. A padded periodic contour fit smooths the silhouette and preserves clipped ends.
 
+### Occlusion and depth
+
+A rounded segmentation endpoint near another band can be a shadowed underpass. The second pass traces the visible centerline back from each interior endpoint, skipping the cap. It fits a local quadratic in tangent coordinates, limits curvature and estimates the half-width from interior distances. Short samples use a straight continuation. The two edges are normal offsets of the fitted curve.
+
+A possible continuation must intersect a different local surface projected to include the foreground wall. Material support in the source and housing mask is required along the approach. Background gaps and frame exits should remain open. The renderer clips the lower band against that wall and keeps only the connected approach. It blends signed distances to avoid double edges and shades the contact. The Photoshop layer Overlap Contact is an additional editable Multiply pass. Some near-contact attenuation is also baked into the diffuser.
+
 For three-way junctions the method scores pairs of arms by direction, width consistency and projected orientation. A feathered brightness reduction separates the inferred underpass. These are local visual cues. The algorithm does not recover a hidden 3D path or provide separate physical layers for each loop. Weak contrast, small gaps and ambiguous crossings can produce merges or incorrect depth order. A disconnected accessory can be excluded.
 
 ### Open rail geometry

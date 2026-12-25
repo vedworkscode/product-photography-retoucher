@@ -41,7 +41,7 @@ Use a fresh directory inside outputs for each photograph. Pass the same director
 .venv\Scripts\python -m src.validation.check outputs/another
 ```
 
-Inspect the selected mode in `edges.json`. For complex shapes, `qa.png` includes inferred junctions and contour samples. The PSD shares one editable emission pass across all visible segments.
+Inspect the selected mode in `edges.json`. For complex shapes, `qa.png` includes accepted underpasses, inferred junctions and contour samples. The PSD shares one editable emission pass across all visible segments.
 
 ## Controls
 
@@ -56,7 +56,7 @@ Edit [the preset](config/led_strip.yaml) and rerun all three commands. RGB value
 | contact, ambient_softness | Shadow density and outer penumbra |
 | background | Colour of the matte surface near its brightest point |
 
-Photoshop keeps the original hidden in group 00. Replace the background in 01, adjust shadows in 02, inspect housing in 03, tune emission in 04, bloom in 05 and spill in 06. Group 07 contains global Levels and Hue/Saturation adjustments. The effect layers use raster transparency and editable white masks. Recompute the passes to change their geometry.
+Photoshop keeps the original hidden in group 00. Replace the background in 01, adjust shadows in 02, inspect housing in 03, tune emission in 04, bloom in 05 and spill in 06. When an underpass is detected, group 06 also contains Overlap Contact for adjusting the shadow below the crossing. Group 07 contains global Levels and Hue/Saturation adjustments. The effect layers use raster transparency and editable white masks. Recompute the passes to change their geometry.
 
 ## Scope and roadmap
 

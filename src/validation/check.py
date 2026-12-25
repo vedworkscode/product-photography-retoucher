@@ -21,7 +21,7 @@ def sheet(names, dest):
     report = json.loads((root/'edges.json').read_text())
     points = [(int(size[0]*x/1000),int(size[0]*y/1000)) for x,y in points]
     if report.get('mode')=='surfaces':
-        points = report['junctions'][:10]
+        points = (report.get('underpasses',[])+report['junctions'])[:18]
         contour = np.vstack(cv.findContours((np.asarray(load('diffuser'))>127).astype('uint8'),
                             cv.RETR_LIST,cv.CHAIN_APPROX_NONE)[0])[:,0]
         points += contour[np.linspace(0,len(contour)-1,6,dtype=int)].tolist()
