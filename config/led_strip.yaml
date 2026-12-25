@@ -1,0 +1,12 @@
+emission: [255, 246, 222]
+intensity: 1.0
+contrast: 0.055
+softness: 0.34
+inner_glow: 0.32
+tight_bloom: 0.21
+wide_bloom: 0.085
+spill: 0.86
+spill_radius: 31
+contact: 0.9
+ambient_softness: 11
+background: [39, 47, 56]

@@ -1,0 +1,7 @@
+imagecodecs==2026.3.6
+numpy==2.4.6
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+pywin32==312
+PyYAML==6.0.5
+tifffile==2026.3.3
