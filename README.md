@@ -31,6 +31,18 @@ Open `outputs/demo/comparison.png` to check the synthetic run. For a compatible 
 
 Inspect `outputs/final/LED-strip-final.psd`, `premium-preview.png`, the three background tests, `isolated.png`, `qa.png` and `masks.png` in the same output directory. Check the segmentation before accepting any result.
 
+## Separate jobs
+
+Use a fresh directory inside outputs for each photograph. Pass the same directory through all three steps. Stop if a command fails. Existing files at the specified destination can be replaced.
+
+```powershell
+.venv\Scripts\python -m processors.led_strip.run inputs/another.tif config/led_strip.yaml outputs/another
+.venv\Scripts\python scripts/photoshop.py outputs/another
+.venv\Scripts\python -m src.validation.check outputs/another
+```
+
+Inspect the selected mode in `edges.json`. For complex shapes, `qa.png` includes inferred junctions and contour samples. The PSD shares one editable emission pass across all visible segments.
+
 ## Controls
 
 Edit [the preset](config/led_strip.yaml) and rerun all three commands. RGB values use 0–255. Radii scale with image width and are expressed in pixels at 1000 pixels wide.
@@ -48,7 +60,7 @@ Photoshop keeps the original hidden in group 00. Replace the background in 01, a
 
 ## Scope and roadmap
 
-This preset expects a cool pale backdrop, a bright continuous strip, a foreground crossing on the left and a distant exit on the right. It estimates the lower wall from perspective. Camera movement, different surface colours or a new product can invalidate that estimate. Inspect fine seams and edges at full size. The TIFF reader supports 8 and 16 bits per channel. The working effects and proof PNGs are 8-bit.
+The app expects a cool pale backdrop and bright neutral strip faces. It selects between the open rail fitter and a region-based method for closed loops, coils, multiple visible runs and different crop exits. Crossings are inferred from visible surfaces. Dense touching coils, shadows, plugs and unusual camera angles need manual inspection. Advertising references are visual guidance only. The app does not generate rooms, water or text. It estimates the lower wall from perspective. Camera movement, different surface colours or a new product can invalidate that estimate. Inspect fine seams and edges at full size. The TIFF reader supports 8 and 16 bits per channel. The working effects and proof PNGs are 8-bit.
 
 Next steps include fitting the lower edge to measured gradients, high precision effect interchange and a collection of independently labelled test frames. Further product processors can reuse the file and Photoshop interfaces after the LED workflow is validated on more photographs.
 

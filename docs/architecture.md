@@ -1,6 +1,16 @@
 # Architecture and design choices
 
-## Source and geometry
+## Geometry selection
+
+Every photograph first goes through a visible-surface pass. The processor selects the open rail fitter for a single contour crossing left to right with no internal holes or top/bottom exits. A failed rail audit still stops rendering. If the stricter threshold cannot form rails, the region method can process the surface candidates. Selection uses pixel geometry without checking filenames, camera metadata or stored control points.
+
+### Loops and occlusions
+
+Brightness and colour separate neutral bright faces from the cool matte. Area filtering suppresses unrelated small objects. Morphological cleanup closes narrow seams. The region method retains internal contours and disconnected bands. Skeleton endpoints supply local direction and width for short extensions into shadow, limited by the housing mask and projected coverage. A sweep below the face estimates wall thickness and the contact footprint. A padded periodic contour fit smooths the silhouette and preserves clipped ends.
+
+For three-way junctions the method scores pairs of arms by direction, width consistency and projected orientation. A feathered brightness reduction separates the inferred underpass. These are local visual cues. The algorithm does not recover a hidden 3D path or provide separate physical layers for each loop. Weak contrast, small gaps and ambiguous crossings can produce merges or incorrect depth order. A disconnected accessory can be excluded.
+
+### Open rail geometry
 
 The processor reads page one using tifffile, normalizes unsigned RGB samples in float32 and reads the embedded ICC profile. Untagged data is treated as sRGB for the Python preview. Pillow LittleCMS converts the housing to sRGB after quantization. The original file goes directly to Photoshop. Use a single upright, flattened RGB photograph with a valid profile.
 
